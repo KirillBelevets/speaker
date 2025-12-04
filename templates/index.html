@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Speaker - Free Text to Speech</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        max-width: 800px;
+        width: 100%;
+        padding: 40px;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+        font-size: 2.5em;
+        text-align: center;
+      }
+
+      .subtitle {
+        text-align: center;
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 1.1em;
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 200px;
+        padding: 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 16px;
+        font-family: inherit;
+        resize: vertical;
+        transition: border-color 0.3s;
+      }
+
+      .text-input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .controls {
+        margin-top: 25px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+
+      .control-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      label {
+        color: #555;
+        margin-bottom: 8px;
+        font-weight: 500;
+        font-size: 14px;
+      }
+
+      select,
+      input[type="range"] {
+        padding: 10px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: border-color 0.3s;
+      }
+
+      select:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      input[type="range"] {
+        padding: 0;
+        height: 8px;
+        -webkit-appearance: none;
+        appearance: none;
+        background: #e0e0e0;
+        border-radius: 5px;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        background: #667eea;
+        cursor: pointer;
+        border-radius: 50%;
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        background: #667eea;
+        cursor: pointer;
+        border-radius: 50%;
+        border: none;
+      }
+
+      .range-value {
+        color: #667eea;
+        font-weight: 600;
+        margin-top: 5px;
+        font-size: 14px;
+      }
+
+      .audio-player {
+        margin-top: 25px;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        display: none;
+      }
+
+      .audio-player.show {
+        display: block;
+      }
+
+      .audio-controls {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 15px;
+      }
+
+      .audio-controls button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        flex: 0 0 auto;
+      }
+
+      .btn-play {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-play:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-stop {
+        background: #dc3545;
+        color: white;
+      }
+
+      .btn-stop:hover {
+        background: #c82333;
+        transform: translateY(-2px);
+      }
+
+      .btn-download {
+        background: #28a745;
+        color: white;
+      }
+
+      .btn-download:hover {
+        background: #218838;
+        transform: translateY(-2px);
+      }
+
+      audio {
+        width: 100%;
+        margin-top: 10px;
+      }
+
+      .buttons {
+        margin-top: 30px;
+        display: flex;
+        gap: 15px;
+      }
+
+      button {
+        flex: 1;
+        padding: 15px 30px;
+        border: none;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+
+      .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      .btn-secondary {
+        background: #f5f5f5;
+        color: #333;
+      }
+
+      .btn-secondary:hover {
+        background: #e0e0e0;
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .status {
+        margin-top: 20px;
+        padding: 12px;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 14px;
+        display: none;
+      }
+
+      .status.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .status.info {
+        background: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+
+      .status.show {
+        display: block;
+      }
+
+      .loading {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid #f3f3f3;
+        border-top: 2px solid #667eea;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-left: 10px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (max-width: 600px) {
+        .controls {
+          grid-template-columns: 1fr;
+        }
+
+        .container {
+          padding: 20px;
+        }
+
+        h1 {
+          font-size: 2em;
+        }
+
+        .audio-controls {
+          flex-direction: column;
+        }
+
+        .audio-controls button {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🎤 Speaker</h1>
+      <p class="subtitle">
+        High-Quality Neural Text-to-Speech - Completely Offline
+      </p>
+
+      <textarea
+        id="textInput"
+        class="text-input"
+        placeholder="Paste or type your text here..."
+      ></textarea>
+
+      <div class="controls">
+        <div class="control-group">
+          <label for="voiceSelect">Voice Model</label>
+          <select id="voiceSelect">
+            <option value="">Loading voices...</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="speedRange"
+            >Speed: <span class="range-value" id="speedValue">1.0</span>x</label
+          >
+          <input
+            type="range"
+            id="speedRange"
+            min="0.5"
+            max="2.0"
+            step="0.1"
+            value="1.0"
+          />
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button class="btn-primary" id="generateBtn">
+          <span id="generateBtnText">Generate Audio</span>
+          <span
+            id="generateBtnLoader"
+            class="loading"
+            style="display: none"
+          ></span>
+        </button>
+        <button class="btn-secondary" id="downloadBtn">Download Audio</button>
+      </div>
+
+      <div class="audio-player" id="audioPlayer">
+        <div class="audio-controls">
+          <button class="btn-play" id="playBtn">▶ Play</button>
+          <button class="btn-stop" id="stopBtn">⏹ Stop</button>
+          <button class="btn-download" id="downloadCurrentBtn">
+            ⬇ Download
+          </button>
+        </div>
+        <audio id="audioElement" controls></audio>
+      </div>
+
+      <div id="status" class="status"></div>
+    </div>
+
+    <script>
+      let voices = [];
+      let currentAudioUrl = null;
+      const audioElement = document.getElementById("audioElement");
+      const audioPlayer = document.getElementById("audioPlayer");
+      const generateBtn = document.getElementById("generateBtn");
+      const generateBtnText = document.getElementById("generateBtnText");
+      const generateBtnLoader = document.getElementById("generateBtnLoader");
+      const playBtn = document.getElementById("playBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const downloadCurrentBtn = document.getElementById("downloadCurrentBtn");
+
+      // Load voices on page load
+      async function loadVoices() {
+        try {
+          const response = await fetch("/api/voices");
+          const data = await response.json();
+
+          if (data.error) {
+            showStatus("Error loading voices: " + data.error, "error");
+            return;
+          }
+
+          voices = data.voices;
+          const voiceSelect = document.getElementById("voiceSelect");
+          voiceSelect.innerHTML = "";
+
+          if (voices.length === 0) {
+            voiceSelect.innerHTML =
+              '<option value="">No voices available</option>';
+            return;
+          }
+
+          voices.forEach((voice, index) => {
+            const option = document.createElement("option");
+            option.value = index;
+            option.textContent = voice.name;
+            voiceSelect.appendChild(option);
+          });
+        } catch (error) {
+          showStatus("Error loading voices: " + error.message, "error");
+        }
+      }
+
+      // Update speed value display and apply to audio player in real-time
+      document.getElementById("speedRange").addEventListener("input", (e) => {
+        const speed = parseFloat(e.target.value);
+        document.getElementById("speedValue").textContent = speed.toFixed(1);
+
+        // Apply speed to currently playing audio
+        if (audioElement.src) {
+          audioElement.playbackRate = speed;
+        }
+      });
+
+      // Audio element event handlers
+      audioElement.addEventListener("play", () => {
+        playBtn.textContent = "⏸ Pause";
+        playBtn.classList.remove("btn-play");
+        playBtn.classList.add("btn-stop");
+      });
+
+      audioElement.addEventListener("pause", () => {
+        playBtn.textContent = "▶ Play";
+        playBtn.classList.remove("btn-stop");
+        playBtn.classList.add("btn-play");
+      });
+
+      audioElement.addEventListener("ended", () => {
+        playBtn.textContent = "▶ Play";
+        playBtn.classList.remove("btn-stop");
+        playBtn.classList.add("btn-play");
+      });
+
+      // Maintain playback speed when audio loads
+      audioElement.addEventListener("loadedmetadata", () => {
+        const speed = parseFloat(document.getElementById("speedRange").value);
+        audioElement.playbackRate = speed;
+      });
+
+      // Play/Pause button
+      playBtn.addEventListener("click", () => {
+        if (audioElement.paused) {
+          audioElement.play();
+        } else {
+          audioElement.pause();
+        }
+      });
+
+      // Stop button
+      stopBtn.addEventListener("click", () => {
+        audioElement.pause();
+        audioElement.currentTime = 0;
+        playBtn.textContent = "▶ Play";
+        playBtn.classList.remove("btn-stop");
+        playBtn.classList.add("btn-play");
+      });
+
+      // Download current audio
+      downloadCurrentBtn.addEventListener("click", () => {
+        if (currentAudioUrl) {
+          const a = document.createElement("a");
+          a.href = currentAudioUrl;
+          a.download = "speech.wav";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showStatus("Audio downloaded!", "success");
+        }
+      });
+
+      // Generate audio button
+      generateBtn.addEventListener("click", async () => {
+        const text = document.getElementById("textInput").value.trim();
+        if (!text) {
+          showStatus("Please enter some text", "error");
+          return;
+        }
+
+        const voiceId =
+          parseInt(document.getElementById("voiceSelect").value) || 0;
+        const speed = parseFloat(document.getElementById("speedRange").value);
+
+        // Show loading state
+        generateBtn.disabled = true;
+        generateBtnText.textContent = "Generating...";
+        generateBtnLoader.style.display = "inline-block";
+        audioPlayer.classList.remove("show");
+
+        try {
+          const response = await fetch("/api/preview", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              text,
+              voice_id: voiceId,
+              speed,
+            }),
+          });
+
+          if (!response.ok) {
+            const data = await response.json();
+            throw new Error(data.error || "Failed to generate audio");
+          }
+
+          // Create blob URL for audio
+          const blob = await response.blob();
+          if (currentAudioUrl) {
+            URL.revokeObjectURL(currentAudioUrl);
+          }
+          currentAudioUrl = URL.createObjectURL(blob);
+
+          // Set audio source and show player
+          audioElement.src = currentAudioUrl;
+          audioPlayer.classList.add("show");
+
+          // Apply playback speed
+          audioElement.playbackRate = speed;
+
+          // Auto-play
+          audioElement.play().catch((e) => {
+            console.log("Autoplay prevented:", e);
+            showStatus("Click Play to start audio", "info");
+          });
+
+          showStatus(
+            "Audio generated successfully! Click Play to start.",
+            "success"
+          );
+        } catch (error) {
+          showStatus("Error: " + error.message, "error");
+        } finally {
+          // Reset button state
+          generateBtn.disabled = false;
+          generateBtnText.textContent = "Generate Audio";
+          generateBtnLoader.style.display = "none";
+        }
+      });
+
+      // Download button (generates and downloads)
+      document
+        .getElementById("downloadBtn")
+        .addEventListener("click", async () => {
+          const text = document.getElementById("textInput").value.trim();
+          if (!text) {
+            showStatus("Please enter some text", "error");
+            return;
+          }
+
+          const voiceId =
+            parseInt(document.getElementById("voiceSelect").value) || 0;
+          const speed = parseFloat(document.getElementById("speedRange").value);
+
+          try {
+            showStatus("Generating audio file...", "info");
+            const response = await fetch("/api/speak", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                text,
+                voice_id: voiceId,
+                speed,
+              }),
+            });
+
+            if (!response.ok) {
+              const data = await response.json();
+              throw new Error(data.error || "Failed to generate audio");
+            }
+
+            // Download the audio file
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "speech.wav";
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            showStatus("Audio downloaded successfully!", "success");
+          } catch (error) {
+            showStatus("Error: " + error.message, "error");
+          }
+        });
+
+      function showStatus(message, type) {
+        const status = document.getElementById("status");
+        status.textContent = message;
+        status.className = `status ${type} show`;
+        setTimeout(() => {
+          status.classList.remove("show");
+        }, 5000);
+      }
+
+      // Load voices when page loads
+      loadVoices();
+    </script>
+  </body>
+</html>
